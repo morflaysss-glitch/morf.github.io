@@ -1,4 +1,4 @@
-/* Новогоднее оформление «Ягуара»: снегопад, сугробики на меню, колпак на логотипе,
+/* Новогоднее оформление «Ягуара»: снегопад, колпак на логотипе,
    сани Деда Мороза с оленями, пряничные человечки сбоку и ноги Деда Мороза в сугробе.
    Само выключается после 14 января 2027 — удалять ничего не нужно. */
 (function () {
@@ -9,11 +9,6 @@
   function uri(svg) { return 'data:image/svg+xml,' + encodeURIComponent(svg); }
 
   /* ---------- Картинки ---------- */
-
-  var DRIFT = uri(
-    '<svg xmlns="' + NS + '" viewBox="0 0 60 12" preserveAspectRatio="none">' +
-    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe8f2"/></linearGradient></defs>' +
-    '<path d="M1 12C1 7 4 6 7 6c1-3 5-5 9-3 2-3 7-3 9 0 3-2 7-2 9 1 2-2 6-2 8 0 3-1 6 0 7 3 3 0 7 1 9 5z" fill="url(#g)"/></svg>');
 
   var HAT = uri(
     '<svg xmlns="' + NS + '" viewBox="0 0 64 56">' +
@@ -106,10 +101,6 @@
   var css = document.createElement('style');
   css.textContent =
     '.ny-snow{position:fixed;inset:0;pointer-events:none;z-index:60}' +
-    '.ny-drift{position:relative}' +
-    '.ny-drift::before{content:"";position:absolute;left:-4px;right:-4px;top:-4px;height:8px;pointer-events:none;' +
-      'background:url("' + DRIFT + '") bottom/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}' +
-    '.ny-btn-drift::before{left:12px;right:12px;top:-6px;height:9px}' +
     '.ny-logo{position:relative;display:inline-block;line-height:0;flex-shrink:0}' +
     '.ny-logo::after{content:"";position:absolute;width:40px;height:35px;left:12px;top:-21px;pointer-events:none;' +
       'background:url("' + HAT + '") center/contain no-repeat;transform:rotate(18deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}' +
@@ -142,7 +133,7 @@
     '.ny-ginger.show .ny-g-arm{transform-origin:50px 52px;animation:nyHi .35s ease-in-out .5s 6 alternate}' +
     '@keyframes nyHi{from{transform:rotate(0)}to{transform:rotate(-24deg)}}' +
     // ноги в сугробе
-    '.ny-legs{position:absolute;right:14%;top:-81px;width:112px;pointer-events:none;z-index:3}' +
+    '.ny-legs{position:absolute;left:50%;bottom:calc(100% - 3px);width:36px;margin-left:-18px;pointer-events:none;z-index:3;display:block}' +
     '.ny-legs-svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}' +
     '.ny-kick-a{animation:nyKickA 1.6s ease-in-out infinite}' +
     '.ny-kick-b{animation:nyKickB 1.6s ease-in-out infinite}' +
@@ -152,7 +143,7 @@
     '.ny-p2{animation-delay:.7s}.ny-p3{animation-delay:1.1s}' +
     '@keyframes nyPuff{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(0,-22px)}}' +
     '.ny-p1{--dx:-8px}' +
-    '@media (max-width:700px){.ny-sleigh{width:300px}.ny-ginger{width:80px}.ny-legs{width:86px;top:-62px}}';
+    '@media (max-width:700px){.ny-sleigh{width:300px}.ny-ginger{width:80px}}';
   document.head.appendChild(css);
 
   function ready(fn) { document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn(); }
@@ -166,26 +157,16 @@
       logo.parentNode.insertBefore(w, logo);
       w.appendChild(logo);
     }
-    /* Сугробики на меню и кнопке записи */
-    document.querySelectorAll('header nav a, header .main-nav a').forEach(function (a) {
-      if (!a.closest('#mobile-menu')) a.classList.add('ny-drift');
-    });
-    document.querySelectorAll('header .btn-primary').forEach(function (b) {
-      if (!b.closest('#mobile-menu')) b.classList.add('ny-drift', 'ny-btn-drift');
-    });
-
-    /* Ноги Деда Мороза в сугробе над одной плашкой */
-    var plate = document.querySelectorAll('#about article.card')[1] || document.querySelector('.posts li:nth-child(2) .card');
-    if (plate) {
-      if (getComputedStyle(plate).position === 'static') plate.style.position = 'relative';
-      var legs = document.createElement('div');
+    /* Ноги Деда Мороза в сугробе над пунктом «Блог» в меню */
+    document.querySelectorAll('header a[href="blog/"], header a[href="/blog/"]').forEach(function (a) {
+      if (a.closest('#mobile-menu')) return;
+      a.style.position = 'relative';
+      var legs = document.createElement('span');
       legs.className = 'ny-legs';
       legs.setAttribute('aria-hidden', 'true');
       legs.innerHTML = LEGS;
-      plate.appendChild(legs);
-      // карточка блога — ссылка с overflow:hidden у картинки; поднимем её над соседями
-      plate.style.overflow = 'visible';
-    }
+      a.appendChild(legs);
+    });
 
     if (reduce) return;
 
