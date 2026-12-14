@@ -34,13 +34,15 @@
         '<path d="M90 8l-6-4 5 7z"/>' +
         '<path d="M28 33c-5-3-8-6-6-8 4 1 6 4 8 6z"/>' +
         '<path d="M93 6C91-1 87-5 82-9M89 0l-6-1M87-4l2-7M96 5c2-7 4-11 8-15M99-1l5-2M101-5l-1-7" class="ny-antler"/>' +
+        // точки упряжи: грудь и круп — двигаются вместе с оленем
+        '<circle class="ny-anc-f" cx="76" cy="40" r=".6" fill="none"/><circle class="ny-anc-b" cx="34" cy="38" r=".6" fill="none"/>' +
       '</g></g>';
   }
 
   var SLEIGH =
     '<svg xmlns="' + NS + '" viewBox="0 -24 470 104" class="ny-sleigh-svg">' +
     // упряжь
-    '<path d="M86 22 C120 36 146 46 222 48 M222 48 C250 50 268 50 318 48 M318 48 C346 47 362 47 414 46" class="ny-rein"/>' +
+    '<path d="M86 22 C120 36 146 46 222 48 M222 48 C250 50 268 50 318 48 M318 48 C346 47 362 47 414 46" class="ny-rein ny-rein-live"/>' +
     deer(150, 6, 0) + deer(246, 4, -.18) + deer(342, 2, -.36) +
     // сани
     '<path d="M10 40C8 28 14 21 24 21l6 9h62c8 0 12-4 16-10 4-4 10-2 8 4-4 12-14 22-30 24H24c-8 0-13-3-14-8z"/>' +
@@ -195,6 +197,30 @@
     sl.innerHTML = SLEIGH;
     document.body.appendChild(sl);
     var flight = null; // {t0, dur, y0}
+    // Поводья пересчитываются каждый кадр по реальному положению оленей
+    var svgEl = sl.querySelector('svg'), rein = sl.querySelector('.ny-rein-live');
+    var ancF = sl.querySelectorAll('.ny-anc-f'), ancB = sl.querySelectorAll('.ny-anc-b');
+    function local(el, inv) {
+      var r = el.getBoundingClientRect(), pt = svgEl.createSVGPoint();
+      pt.x = r.left + r.width / 2; pt.y = r.top + r.height / 2;
+      return pt.matrixTransform(inv);
+    }
+    function sag(a, b, k) {
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + k;
+      return ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+    }
+    function updateReins() {
+      var m = svgEl.getScreenCTM(); if (!m) return;
+      var inv = m.inverse(), hand = { x: 86, y: 22 };
+      // от руки Деда Мороза к первому оленю, дальше от груди каждого оленя к крупу следующего
+      var b0 = local(ancB[0], inv), f0 = local(ancF[0], inv);
+      var d = 'M' + hand.x + ' ' + hand.y + sag(hand, b0, 8) + ' L' + f0.x.toFixed(1) + ' ' + f0.y.toFixed(1);
+      for (var i = 1; i < ancF.length; i++) {
+        var pf = local(ancF[i - 1], inv), b = local(ancB[i], inv), f = local(ancF[i], inv);
+        d += ' M' + pf.x.toFixed(1) + ' ' + pf.y.toFixed(1) + sag(pf, b, 4) + ' L' + f.x.toFixed(1) + ' ' + f.y.toFixed(1);
+      }
+      rein.setAttribute('d', d);
+    }
     function launch() {
       flight = { t0: performance.now(), dur: W < 700 ? 7000 : 10000, y0: H * (0.16 + Math.random() * 0.14) };
       sl.style.display = 'block';
@@ -220,6 +246,7 @@
           sy = flight.y0 - p * H * 0.08 + Math.sin(p * Math.PI * 2) * 14;
           var tilt = -3 + Math.cos(p * Math.PI * 2) * -2.5;
           sl.style.transform = 'translate(' + sx + 'px,' + sy + 'px) rotate(' + tilt + 'deg)';
+          updateReins();
         }
       }
 
