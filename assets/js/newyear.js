@@ -10,23 +10,8 @@
 
   /* ---------- Картинки ---------- */
 
-  var HAT = uri(
-    '<svg xmlns="' + NS + '" viewBox="0 0 100 86">' +
-    '<defs>' +
-    '<linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0353d"/><stop offset=".5" stop-color="#c8121c"/><stop offset="1" stop-color="#7d0a10"/></linearGradient>' +
-    '<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b40f18"/><stop offset="1" stop-color="#6e070c"/></linearGradient>' +
-    '<radialGradient id="w" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1f3f5"/><stop offset="1" stop-color="#c7ced6"/></radialGradient>' +
-    '<filter id="f" x="-20%" y="-30%" width="140%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>' +
-    '<filter id="s" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#000" flood-opacity=".35"/></filter>' +
-    '</defs>' +
-    '<g filter="url(#s)">' +
-    '<path d="M60 16C76 16 88 30 89 48c1 8-1 15-3 21l-6-1c1-6 1-12-1-18-2-8-7-15-15-19z" fill="url(#t)"/>' +
-    '<path d="M12 60C13 38 24 19 42 13c10-3 20-3 26 1 5 4 6 10 2 15-2-2-5-3-8-2 3 8 6 17 8 29z" fill="url(#r)"/>' +
-    '<path d="M42 13c13-4 26-2 32 6-8-3-18-4-28 0-10 4-17 12-21 22 2-13 8-24 17-28z" fill="#ff6b6b" opacity=".35"/>' +
-    '<path d="M52 22c6 8 10 20 12 34-6-10-9-22-12-34z" fill="#7d0a10" opacity=".35"/>' +
-    '<g filter="url(#f)"><circle cx="85" cy="71" r="9.5" fill="url(#w)"/>' +
-    '<rect x="5" y="52" width="74" height="21" rx="10.5" fill="url(#w)"/></g>' +
-    '</g></svg>');
+  // Колпак на логотипе — картинка, которую выбрал Максим (фон вырезан)
+  var HAT = '/assets/img/ny-hat.png';
 
   // Олень в прыжке (смотрит вправо). Ноги отдельными группами — они скачут.
   function deer(x, y, delay) {
@@ -112,8 +97,8 @@
   css.textContent =
     '.ny-snow{position:fixed;inset:0;pointer-events:none;z-index:60}' +
     '.ny-logo{position:relative;display:inline-block;line-height:0;flex-shrink:0}' +
-    '.ny-logo::after{content:"";position:absolute;width:46px;height:40px;left:8px;top:-24px;pointer-events:none;' +
-      'background:url("' + HAT + '") center/contain no-repeat;transform:rotate(18deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}' +
+    '.ny-logo::after{content:"";position:absolute;width:52px;height:43px;left:4px;top:-25px;pointer-events:none;' +
+      'background:url("' + HAT + '") center/contain no-repeat;transform:rotate(12deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}' +
     // сани
     '.ny-sleigh{position:fixed;left:0;top:0;width:520px;pointer-events:none;z-index:61;will-change:transform;display:none}' +
     '.ny-sleigh-svg{display:block;width:100%;height:auto;overflow:visible;fill:#03101a;' +
