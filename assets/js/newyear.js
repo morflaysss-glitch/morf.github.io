@@ -176,7 +176,7 @@
     c.setAttribute('aria-hidden', 'true');
     document.body.appendChild(c);
     var ctx = c.getContext('2d'), W, H, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var flakes = [], dust = [];
+    var flakes = [];
     function size() {
       W = innerWidth; H = innerHeight;
       c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -220,37 +220,25 @@
           sy = flight.y0 - p * H * 0.08 + Math.sin(p * Math.PI * 2) * 14;
           var tilt = -3 + Math.cos(p * Math.PI * 2) * -2.5;
           sl.style.transform = 'translate(' + sx + 'px,' + sy + 'px) rotate(' + tilt + 'deg)';
-          // снежная пыль из-под полозьев
-          for (var k = 0; k < 3; k++) {
-            dust.push({ x: sx + sw * (0.02 + Math.random() * 0.2), y: sy + sh * 0.8 + Math.random() * 6,
-                        vx: -0.6 - Math.random() * 1.2, vy: 0.2 + Math.random() * 0.8, r: 0.8 + Math.random() * 2, life: 1 });
-          }
         }
       }
 
       // снежинки: падают, а от саней разлетаются в стороны
-      var cx = sx + sw / 2, cy = sy + sh / 2, rx = sw * 0.6, ry = sh * 1.4;
+      var cx = sx + sw / 2, cy = sy + sh / 2, rx = sw * 0.75, ry = sh * 2.4;
       for (var i = 0; i < flakes.length; i++) {
         var f = flakes[i];
         if (flight) {
           var dx = (f.x - cx) / rx, dy = (f.y - cy) / ry, d2 = dx * dx + dy * dy;
           if (d2 < 1) {
-            var d = Math.sqrt(d2) || 0.01, push = (1 - d) * 3.2;
+            var d = Math.sqrt(d2) || 0.01, push = (1 - d) * 7;
             f.vx += dx / d * push; f.vy += dy / d * push;
           }
         }
-        f.vx *= 0.94; f.vy *= 0.94;
+        f.vx *= 0.965; f.vy *= 0.965;
         f.y += f.s + f.vy; f.w += 0.012; f.x += Math.sin(f.w) * 0.4 + f.vx;
         if (f.y > H + 5 || f.x < -20 || f.x > W + 20) flakes[i] = make(false);
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283);
         ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')'; ctx.fill();
-      }
-      for (var j = dust.length - 1; j >= 0; j--) {
-        var s = dust[j];
-        s.x += s.vx; s.y += s.vy; s.vy += 0.02; s.life -= 0.012;
-        if (s.life <= 0) { dust.splice(j, 1); continue; }
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283);
-        ctx.fillStyle = 'rgba(230,245,255,' + (s.life * 0.8) + ')'; ctx.fill();
       }
       requestAnimationFrame(tick);
     }
