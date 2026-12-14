@@ -6,13 +6,14 @@
   var DAY = 864e5;
 
   function show(el, n) {
-    if (!(n > 0)) return;
+    if (!(n >= 0)) n = 0;
     el.querySelector('.views-num').textContent = n.toLocaleString('ru-RU');
     el.classList.add('is-ready');
   }
   function load(path, el) {
-    fetch(API + path).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.value) show(el, d.value); })
+    // Новая статья, которую ещё никто не открыл, сервис отдаёт как 404: показываем 0.
+    fetch(API + path).then(function (r) { return r.ok ? r.json() : (r.status === 404 ? { value: 0 } : null); })
+      .then(function (d) { if (d) show(el, d.value); })
       .catch(function () {});
   }
   function seenRecently(key) {
