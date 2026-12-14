@@ -10,12 +10,32 @@
     el.querySelector('.views-num').textContent = n.toLocaleString('ru-RU');
     el.classList.add('is-ready');
   }
-  function load(path, el) {
-    // Новая статья, которую ещё никто не открыл, сервис отдаёт как 404: показываем 0.
-    fetch(API + path).then(function (r) { return r.ok ? r.json() : (r.status === 404 ? { value: 0 } : null); })
-      .then(function (d) { if (d) show(el, d.value); })
-      .catch(function () {});
+  // Запросы идут по очереди (не больше двух одновременно), чтобы сервис не отбивал их за частоту.
+  // Если ответа нет, пробуем ещё раз; статью, которую ещё никто не открывал, сервис не знает,
+  // и браузер видит это как ошибку, поэтому в итоге показываем 0.
+  var queue = [], active = 0;
+  function pump() {
+    while (active < 2 && queue.length) {
+      var job = queue.shift(); active++;
+      request(job.path, job.el, job.tries);
+    }
   }
+  function done() { active--; pump(); }
+  function request(path, el, tries) {
+    fetch(API + path)
+      .then(function (r) {
+        if (r.ok) return r.json();
+        if (r.status === 404) return { value: 0 };
+        throw new Error(r.status);
+      })
+      .then(function (d) { show(el, d && d.value); done(); })
+      .catch(function () {
+        done();
+        if (tries < 2) setTimeout(function () { queue.push({ path: path.replace('/hit/', '/get/'), el: el, tries: tries + 1 }); pump(); }, 1500 * (tries + 1));
+        else show(el, 0);
+      });
+  }
+  function load(path, el) { queue.push({ path: path, el: el, tries: 0 }); pump(); }
   function seenRecently(key) {
     try {
       var t = parseInt(localStorage.getItem('v:' + key), 10);
