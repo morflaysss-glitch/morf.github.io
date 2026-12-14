@@ -97,8 +97,8 @@
   css.textContent =
     '.ny-snow{position:fixed;inset:0;pointer-events:none;z-index:60}' +
     '.ny-logo{position:relative;display:inline-block;line-height:0;flex-shrink:0}' +
-    '.ny-logo::after{content:"";position:absolute;width:52px;height:43px;left:4px;top:-25px;pointer-events:none;' +
-      'background:url("' + HAT + '") center/contain no-repeat;transform:rotate(12deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}' +
+    '.ny-logo::after{content:"";position:absolute;width:50px;height:49px;left:0px;top:-19px;pointer-events:none;' +
+      'background:url("' + HAT + '") center/contain no-repeat;transform:rotate(-14deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}' +
     // сани
     '.ny-sleigh{position:fixed;left:0;top:0;width:520px;pointer-events:none;z-index:61;will-change:transform;display:none}' +
     '.ny-sleigh-svg{display:block;width:100%;height:auto;overflow:visible;fill:#03101a;' +
