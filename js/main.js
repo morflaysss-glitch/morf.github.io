@@ -161,7 +161,8 @@
     if (!requestId) requestId = crypto.randomUUID();
 
     var data = {
-      name: f.name.value.trim(),
+      // Значение, начинающееся с = + - @, Google-таблица выполнит как формулу: экранируем апострофом
+      name: f.name.value.trim().replace(/^[=+\-@\t\r]/, "'$&"),
       phone: f.phone.value,
       age: f.age.value,
       branch: f.branch.options[f.branch.selectedIndex].text,

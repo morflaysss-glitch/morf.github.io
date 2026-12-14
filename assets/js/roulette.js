@@ -219,6 +219,8 @@
     document.body.appendChild(frame); document.body.appendChild(t); t.submit();
   }
 
+  function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
   function showWin(res, fresh) {
     var n = PRIZES.length;
     wheelRot.style.transition = fresh ? '' : 'none';
@@ -226,8 +228,8 @@
     back.querySelector('.ny-w-body').innerHTML =
       '<div class="ny-w-win">' +
         '<h2 id="ny-w-title">' + (fresh ? 'Поздравляем!' : 'Ваш подарок') + '</h2>' +
-        '<div class="prize">' + res.prize + '</div>' +
-        '<div class="ny-w-code">' + res.code + '</div>' +
+        '<div class="prize">' + esc(res.prize) + '</div>' +
+        '<div class="ny-w-code">' + esc(res.code) + '</div>' +
         '<p>Предъявите этот код тренеру, когда придёте на тренировку, и заберите свой подарок. Мы перезвоним и подберём группу.</p>' +
         '<p style="margin-top:8px;font-size:12px;color:#8aa3a9">Сделайте скриншот, чтобы не потерять код. Акция до 14 января 2027.</p>' +
       '</div>';

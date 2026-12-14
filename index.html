@@ -18,51 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet">
 
-  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ink:    { DEFAULT: '#091c22', 900: '#040f11', 800: '#07161b', 700: '#091c22', 600: '#0d2329' },
-            card:   { DEFAULT: '#10272d', line: '#1b363d' },
-            accent: { DEFAULT: '#4fc6dd', 600: '#3ab0c8', 300: '#8fdfee' },
-            gold:   { DEFAULT: '#e3ad5c', soft: '#f0c27b' },
-            muted:  '#8aa3a9',
-          },
-          fontFamily: {
-            display: ['Unbounded', 'system-ui', 'sans-serif'],
-            sans: ['Manrope', 'system-ui', 'sans-serif'],
-          },
-          maxWidth: { site: '1200px' },
-          boxShadow: { glow: '0 10px 40px -10px rgba(79,198,221,.55)' },
-        }
-      }
-    }
-  </script>
-  <style type="text/tailwindcss">
-    @layer components {
-      .container-site { @apply mx-auto w-full max-w-site px-4 sm:px-6 lg:px-0; }
-      .eyebrow { @apply flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.18em] text-accent; }
-      .eyebrow::before { content: ''; @apply block h-px w-7 bg-accent; }
-      .h2 { @apply font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.01em] text-white sm:text-[40px] lg:text-[52px]; }
-      .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-semibold transition duration-200; }
-      .btn-primary { @apply btn bg-accent text-ink-900 shadow-glow hover:bg-accent-300; }
-      .btn-ghost { @apply btn border border-white/20 text-white hover:border-accent hover:text-accent; }
-      .card { @apply rounded-[22px] border border-card-line/70 bg-card; }
-      .field { @apply w-full rounded-xl border border-card-line bg-ink-900/70 px-4 py-3.5 text-sm text-white placeholder:text-muted/60 outline-none transition focus:border-accent; }
-      .chip { @apply rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/80 transition hover:border-accent hover:text-accent; }
-      .chip.is-active { @apply border-white bg-white text-ink-900; }
-    }
-    body { -webkit-font-smoothing: antialiased; }
-    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
-    .reveal.is-visible { opacity: 1; transform: none; }
-    @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
-    .faq-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
-    .faq-item.is-open .faq-body { grid-template-rows: 1fr; }
-    .faq-item.is-open .faq-icon { background: #4fc6dd; color: #040f11; transform: rotate(45deg); }
-    .map-grid { background-image: linear-gradient(rgba(79,198,221,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(79,198,221,.08) 1px, transparent 1px); background-size: 48px 48px; }
-  </style>
+  <link rel="stylesheet" href="/assets/css/site.css?v=1">
   <style>
     /* Главное фото на компьютере: левый край плавно растворяется в фоне, без видимой границы */
     @media (min-width:1024px){.hero-img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 38%);mask-image:linear-gradient(to right,transparent 0,#000 38%)}}
@@ -663,6 +619,21 @@
       <a href="https://yandex.ru/maps/org/futbolnaya_shkola_yaguar/46253848686/" target="_blank" rel="noopener" class="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-ink-900/90 px-4 py-2 text-xs font-medium transition hover:border-accent hover:text-accent">
         <i class="h-2.5 w-2.5 rounded-full bg-accent"></i>Открыть в Яндекс Картах
       </a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-white/10 bg-ink-900 pt-16">
+  <div class="container-site">
+    <div class="grid gap-10 pb-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <a href="#top" class="flex items-center gap-3" aria-label="Ягуар — наверх">
+          <img src="assets/img/logo.png" alt="" class="h-11 w-11 object-contain" loading="lazy">
+          <span class="leading-none">
+            <span class="block font-display text-lg font-extrabold tracking-wide">ЯГУАР</span>
+            <span class="mt-1 block text-[9px] font-semibold uppercase tracking-[.2em] text-accent">футбольная школа</span>
+          </span>
         </a>
         <p class="mt-4 text-sm text-muted">Играй. Развивайся. Добивайся.</p>
       </div>
