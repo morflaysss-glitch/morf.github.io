@@ -63,6 +63,10 @@
     .faq-item.is-open .faq-icon { background: #4fc6dd; color: #040f11; transform: rotate(45deg); }
     .map-grid { background-image: linear-gradient(rgba(79,198,221,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(79,198,221,.08) 1px, transparent 1px); background-size: 48px 48px; }
   </style>
+  <style>
+    /* Главное фото на компьютере: левый край плавно растворяется в фоне, без видимой границы */
+    @media (min-width:1024px){.hero-img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 38%);mask-image:linear-gradient(to right,transparent 0,#000 38%)}}
+  </style>
   <!-- Yandex.Metrika counter -->
   <script type="text/javascript">
     (function(m,e,t,r,i,k,a){
@@ -246,7 +250,7 @@
        srcset="assets/img/hero-v2-mobile.jpg 1071w, assets/img/hero-v2-2x.jpg 2142w"
        sizes="(min-width: 1024px) 68vw, 100vw"
        width="2142" height="2856" fetchpriority="high" decoding="async"
-       alt="Мальчик в форме «Ягуара» в манеже" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[22%_30%] lg:object-[60%_30%] lg:w-[68%]">
+       alt="Мальчик в форме «Ягуара» в манеже" class="hero-img absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[22%_30%] lg:object-[60%_30%] lg:w-[68%]">
   <div class="absolute inset-0 -z-10 bg-gradient-to-r from-ink-800/95 via-ink-800/60 to-ink-800/0 lg:from-ink-800 lg:via-ink-800/70 lg:to-ink-800/10"></div>
   <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-ink-800 to-transparent"></div>
 
