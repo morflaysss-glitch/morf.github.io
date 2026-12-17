@@ -21,19 +21,18 @@
   <section class="hero">
     <p class="eyebrow">Только для тренера</p>
     <h1>Эфир с телефона</h1>
-    <p class="lead">Поставьте телефон горизонтально на штатив, подключите зарядку и нажмите «Начать эфир». Не сворачивайте браузер и не блокируйте экран, пока идёт тренировка. Видео идёт с телефона напрямую каждому зрителю, поэтому одновременно смотреть могут до нескольких человек.</p>
+    <p class="lead">Поставьте телефон горизонтально на штатив, подключите зарядку и нажмите «Начать эфир». Не сворачивайте браузер и не блокируйте экран, пока идёт тренировка.</p>
     <div id="status" class="status" data-state="off"><i></i><span>Эфир не идёт</span></div>
   </section>
 
   <form id="login" class="form card">
-    <label><span>Код эфира</span>
-      <input class="field" type="password" name="room" autocomplete="off" required>
+    <label><span>Пароль тренера</span>
+      <input class="field" type="password" name="pass" autocomplete="current-password" required>
     </label>
-    <p class="hint">Тот же код, что записан в Apps Script в свойстве LIVE_ROOM. Телефон его запомнит.</p>
     <label><span>Качество</span>
       <select class="field" name="quality">
-        <option value="1080" selected>1080p (около 4 Мбит/с отдачи на каждого зрителя)</option>
-        <option value="720">720p (около 2 Мбит/с на зрителя, больше зрителей)</option>
+        <option value="1080" selected>1080p (нужно от 6 Мбит/с отдачи)</option>
+        <option value="720">720p (если интернет слабый)</option>
       </select>
     </label>
     <p class="error" hidden></p>
@@ -52,13 +51,13 @@
 </main>
 
 <script src="/translyacii/config.js?v=1"></script>
-<script src="/translyacii/lib/peerjs.min.js?v=1"></script>
+<script src="/translyacii/lib/publisher.js?v=1"></script>
 <script>
 (function () {
   'use strict';
   var C = window.LIVE_CONFIG || {};
-  var MAX = C.maxViewers || 4;
-  var PEER_OPTS = Object.assign({ config: { iceServers: C.iceServers }, debug: 0 }, C.peerServer || {});
+  var server = (C.server || '').replace(/\/+$/, '');
+  var path = C.path || 'trenirovka';
   var login = document.getElementById('login');
   var studio = document.getElementById('studio');
   var preview = document.getElementById('preview');
@@ -67,22 +66,20 @@
   var msg = document.getElementById('msg');
   var statusEl = document.getElementById('status');
   var viewersEl = document.getElementById('viewers');
-  var stream = null, room = '', quality = '1080', wakeLock = null;
-  var hostPeer = null, beaconPeer = null, viewers = {}; // peerId -> { conn, call }
+  var stream = null, publisher = null, wakeLock = null, pass = '', quality = '1080', statTimer = null;
 
-  login.elements.room.value = localStorage.getItem('jaguarLiveRoom') || '';
+  login.elements.pass.value = localStorage.getItem('jaguarCoachPass') || '';
 
   function setStatus(state, text) { statusEl.dataset.state = state; statusEl.querySelector('span').textContent = text; }
   function err(text) { var b = login.querySelector('.error'); b.textContent = text; b.hidden = false; }
-  function count() { return Object.keys(viewers).filter(function (k) { return viewers[k].call; }).length; }
-  function showCount() { viewersEl.textContent = hostPeer ? 'Зрителей: ' + count() + ' из ' + MAX : ''; }
 
   login.addEventListener('submit', function (e) {
     e.preventDefault();
-    room = login.elements.room.value.trim();
+    if (!server) return err('Сервер ещё не указан в translyacii/config.js.');
+    pass = login.elements.pass.value;
     quality = login.elements.quality.value;
-    if (room.length < 12) return err('Код эфира должен быть не короче 12 символов.');
-    localStorage.setItem('jaguarLiveRoom', room);
+    if (!pass) return err('Введите пароль.');
+    localStorage.setItem('jaguarCoachPass', pass);
     var h = quality === '1080' ? 1080 : 720, w = quality === '1080' ? 1920 : 1280;
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } },
@@ -102,58 +99,13 @@
   function keepAwake() {
     if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
   }
-  document.addEventListener('visibilitychange', function () { if (hostPeer && document.visibilityState === 'visible') keepAwake(); });
+  document.addEventListener('visibilitychange', function () { if (publisher && document.visibilityState === 'visible') keepAwake(); });
 
-  // Ограничиваем битрейт каждой копии видео, чтобы хватило отдачи телефона
-  function limitBitrate(call) {
-    var pc = call.peerConnection;
-    if (!pc) return;
-    pc.getSenders().forEach(function (sender) {
-      if (!sender.track || sender.track.kind !== 'video') return;
-      var p = sender.getParameters();
-      if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-      p.encodings[0].maxBitrate = (quality === '1080' ? 4000 : 2000) * 1000;
-      p.encodings[0].maxFramerate = 30;
-      p.degradationPreference = 'maintain-framerate';
-      sender.setParameters(p).catch(function () {});
-    });
-  }
-
-  function dropViewer(id) {
-    var v = viewers[id];
-    if (!v) return;
-    if (v.call) v.call.close();
-    delete viewers[id];
-    showCount();
-  }
-
-  function onViewer(conn) {
-    conn.on('open', function () {
-      viewers[conn.peer] = { conn: conn, call: null };
-      if (count() >= MAX) { conn.send({ type: 'full' }); setTimeout(function () { conn.close(); }, 1000); return; }
-      var call = hostPeer.call(conn.peer, stream);
-      viewers[conn.peer].call = call;
-      call.on('stream', function () {});
-      call.on('close', function () { dropViewer(conn.peer); });
-      call.on('error', function () { dropViewer(conn.peer); });
-      setTimeout(function () { limitBitrate(call); }, 1500);
-      showCount();
-    });
-    conn.on('close', function () { dropViewer(conn.peer); });
-    conn.on('error', function () { dropViewer(conn.peer); });
-  }
-
-  function makeBeacon() {
-    // Публичный «маячок»: по нему сайт показывает «Идёт трансляция». Видео через него не идёт.
-    beaconPeer = new Peer(C.statusId, PEER_OPTS);
-    beaconPeer.on('connection', function (c) { c.on('open', function () { setTimeout(function () { c.close(); }, 2000); }); });
-    beaconPeer.on('disconnected', function () {
-      var bp = beaconPeer;
-      setTimeout(function () { if (!bp.destroyed && bp.disconnected) bp.reconnect(); }, 3000);
-    });
-    beaconPeer.on('error', function (e) {
-      if (e.type === 'unavailable-id') setTimeout(function () { if (hostPeer) { beaconPeer.destroy(); makeBeacon(); } }, 10000);
-    });
+  function pollViewers() {
+    fetch(server + '/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      var on = d.online || d.ready;
+      viewersEl.textContent = on ? 'Зрителей: ' + (d.readerCount != null ? d.readerCount : (d.readers || []).length) : '';
+    }).catch(function () {});
   }
 
   startBtn.addEventListener('click', function () {
@@ -161,40 +113,40 @@
     stopBtn.hidden = false;
     setStatus('off', 'Подключаемся…');
     keepAwake();
-    hostPeer = new Peer(room, PEER_OPTS);
-    hostPeer.on('open', function () {
-      setStatus('live', 'Идёт эфир');
-      msg.textContent = 'Эфир идёт. Родители видят тренировку на странице «Трансляции». Не сворачивайте браузер.';
-      showCount();
-      if (!beaconPeer || beaconPeer.destroyed) makeBeacon();
-    });
-    hostPeer.on('connection', onViewer);
-    hostPeer.on('disconnected', function () {
-      setStatus('ended', 'Связь прервалась, переподключаемся…');
-      setTimeout(function () { if (hostPeer && !hostPeer.destroyed && hostPeer.disconnected) hostPeer.reconnect(); }, 3000);
-    });
-    hostPeer.on('error', function (e) {
-      if (e.type === 'unavailable-id') {
-        msg.textContent = 'Эфир с этим кодом уже открыт на другом устройстве или вкладке. Закройте его и попробуйте через минуту.';
-        stopAll();
-        setStatus('off', 'Эфир не идёт');
-      } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') {
-        setStatus('ended', 'Нет связи с сервером соединений, переподключаемся…');
+    publisher = new MediaMTXWebRTCPublisher({
+      url: server + '/' + encodeURIComponent(path) + '/whip',
+      user: 'trener',
+      pass: pass,
+      stream: stream,
+      videoCodec: 'h264/90000',
+      videoBitrate: quality === "1080" ? 3500 : 2000,
+      audioCodec: 'opus/48000',
+      audioBitrate: 64,
+      audioVoice: false,
+      onError: function (e) {
+        if (/401|403/.test(e)) {
+          stopAll();
+          msg.textContent = 'Неверный пароль тренера.';
+          studio.hidden = true; login.hidden = false;
+          return;
+        }
+        setStatus('ended', 'Связь прервалась, переподключаемся…');
+        msg.textContent = e;
+      },
+      onConnected: function () {
+        setStatus('live', 'Идёт эфир');
+        msg.textContent = 'Эфир идёт. Родители видят тренировку на странице «Трансляции».';
       }
     });
+    pollViewers();
+    statTimer = setInterval(pollViewers, 10000);
   });
 
   function stopAll() {
-    Object.keys(viewers).forEach(function (id) {
-      try { viewers[id].conn.send({ type: 'end' }); } catch (e) { /* ignore */ }
-    });
-    setTimeout(function () {
-      Object.keys(viewers).forEach(dropViewer);
-      if (hostPeer) { hostPeer.destroy(); hostPeer = null; }
-      if (beaconPeer) { beaconPeer.destroy(); beaconPeer = null; }
-      showCount();
-    }, 500);
+    if (publisher) { publisher.close(); publisher = null; }
     if (wakeLock) { wakeLock.release(); wakeLock = null; }
+    clearInterval(statTimer);
+    viewersEl.textContent = '';
     startBtn.hidden = false;
     stopBtn.hidden = true;
   }
@@ -204,7 +156,7 @@
     setStatus('ended', 'Эфир завершён');
     msg.textContent = 'Эфир завершён. Родители видят «Трансляция завершена».';
   });
-  window.addEventListener('pagehide', function () { if (hostPeer) stopAll(); });
+  window.addEventListener('pagehide', function () { if (publisher) stopAll(); });
 })();
 </script>
 </body>
