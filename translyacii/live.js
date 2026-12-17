@@ -1,10 +1,10 @@
 (function () {
   'use strict';
   var C = window.LIVE_CONFIG || {};
-  var server = (C.server || '').replace(/\/+$/, '');
   var STORE = 'jaguarLiveAccess';
   var ACCESS_HOURS = 12;
   var PHONE = '+7 (909) 793-58-77';
+  var PEER_OPTS = Object.assign({ config: { iceServers: C.iceServers }, debug: 0 }, C.peerServer || {});
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var statusEl = $('#status');
@@ -15,15 +15,16 @@
   var overlayText = $('#overlay-text');
   var unmuteBtn = $('#unmute');
   var fsBtn = $('#fullscreen');
-  var reader = null;
   var wasLive = false;
-  var serverReady = null; // null — неизвестно, true/false — ответ сервера
+  var watching = null; // { room, peer, conn, call, timer }
 
   document.getElementById('year').textContent = new Date().getFullYear();
 
   function goal(name) { if (typeof window.ym === 'function') window.ym(113703140, 'reachGoal', name); }
 
-  /* ---------- Статус эфира ---------- */
+  /* ---------- Статус эфира ----------
+     Телефон тренера во время эфира держит публичный «маячок» statusId.
+     Удалось подключиться к нему — эфир идёт. */
   function setStatus(state, text) {
     statusEl.dataset.state = state;
     statusEl.querySelector('span').textContent = text;
@@ -33,17 +34,27 @@
     else setStatus('off', 'Сейчас трансляции нет');
   }
 
+  var probePeer = null;
   function pollStatus() {
-    if (!server) { setStatus('off', 'Трансляций пока нет'); return; }
-    if (reader) return; // зритель уже подключён: статус ведёт плеер
-    fetch(server + '/status', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : { ready: false }; })
-      .then(function (d) {
-        serverReady = !!d.ready;
-        if (serverReady) { wasLive = true; setStatus('live', 'Идёт трансляция тренировки'); }
-        else showIdleStatus();
-      })
-      .catch(function () { serverReady = null; showIdleStatus(); });
+    if (watching || typeof Peer !== 'function') return; // зритель уже подключён: статус ведёт плеер
+    if (!probePeer || probePeer.destroyed) {
+      probePeer = new Peer(PEER_OPTS);
+      probePeer.on('open', probe);
+      probePeer.on('error', function (e) {
+        if (e.type === 'peer-unavailable') showIdleStatus();
+      });
+    } else if (probePeer.open) probe();
+    else if (probePeer.disconnected) probePeer.reconnect();
+  }
+  function probe() {
+    var c = probePeer.connect(C.statusId, { reliable: true });
+    var t = setTimeout(function () { c.close(); }, 8000);
+    c.on('open', function () {
+      clearTimeout(t);
+      wasLive = true;
+      setStatus('live', 'Идёт трансляция тренировки');
+      setTimeout(function () { c.close(); }, 500);
+    });
   }
   pollStatus();
   setInterval(pollStatus, 15000);
@@ -52,51 +63,80 @@
   function loadAccess() {
     try {
       var a = JSON.parse(localStorage.getItem(STORE) || 'null');
-      if (a && a.user && a.pass && a.exp > Date.now()) return a;
+      if (a && a.room && a.exp > Date.now()) return a;
     } catch (e) { /* ignore */ }
     localStorage.removeItem(STORE);
     return null;
   }
-  function saveAccess(user, pass) {
-    var a = { user: user, pass: pass, exp: Date.now() + ACCESS_HOURS * 3600 * 1000 };
+  function saveAccess(room) {
+    var a = { room: room, exp: Date.now() + ACCESS_HOURS * 3600 * 1000 };
     try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) { /* ignore */ }
     return a;
   }
 
   /* ---------- Плеер ---------- */
   function showOverlay(text) { overlayText.textContent = text; overlay.hidden = false; }
+  function showWaiting() {
+    video.srcObject = null;
+    unmuteBtn.hidden = true;
+    fsBtn.hidden = true;
+    if (wasLive) {
+      setStatus('ended', 'Трансляция завершена');
+      showOverlay('Трансляция завершена. Спасибо, что смотрели!');
+    } else {
+      setStatus('off', 'Сейчас трансляции нет');
+      showOverlay('Сейчас трансляции нет. Как только тренер включит эфир, видео появится здесь само.');
+    }
+  }
 
   function startPlayer(access) {
     accessBox.hidden = true;
     playerBox.hidden = false;
-    if (!server) { showOverlay('Трансляции скоро появятся. Загляните во время тренировки.'); return; }
-    showOverlay(serverReady === false ? 'Сейчас трансляции нет. Как только тренер включит эфир, видео появится здесь само.' : 'Подключаемся к трансляции…');
+    if (probePeer) { probePeer.destroy(); probePeer = null; }
+    showOverlay('Подключаемся к трансляции…');
 
-    reader = new MediaMTXWebRTCReader({
-      url: server + '/' + encodeURIComponent(C.path || 'trenirovka') + '/whep',
-      user: access.user,
-      pass: access.pass,
-      onError: function (err) {
-        if (/401|403/.test(err)) {
-          // Пароль сменился: просим войти заново
-          stopPlayer();
-          localStorage.removeItem(STORE);
-          showForms('Доступ устарел. Войдите ещё раз.');
-          return;
+    var w = watching = { room: access.room, peer: new Peer(PEER_OPTS), conn: null, call: null, timer: null };
+    function retry(sec) {
+      clearTimeout(w.timer);
+      if (watching === w) w.timer = setTimeout(join, sec * 1000);
+    }
+    function join() {
+      if (watching !== w) return;
+      if (w.peer.disconnected && !w.peer.destroyed) { w.peer.reconnect(); return; }
+      if (!w.peer.open) return;
+      var conn = w.conn = w.peer.connect(w.room, { reliable: true });
+      conn.on('data', function (msg) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'full') {
+          w.full = true;
+          setStatus('live', 'Идёт трансляция тренировки');
+          showOverlay('Сейчас эфир смотрит максимальное число зрителей. Попробуем подключиться снова через полминуты.');
+          retry(30);
+        } else if (msg.type === 'end') {
+          wasLive = true;
+          showWaiting();
         }
-        video.srcObject = null;
-        unmuteBtn.hidden = true;
-        fsBtn.hidden = true;
-        if (wasLive) {
-          setStatus('ended', 'Трансляция завершена');
-          showOverlay('Трансляция завершена. Спасибо, что смотрели!');
-        } else {
-          setStatus('off', 'Сейчас трансляции нет');
-          showOverlay('Сейчас трансляции нет. Как только тренер включит эфир, видео появится здесь само.');
-        }
-      },
-      onTrack: function (evt) {
-        if (video.srcObject !== evt.streams[0]) video.srcObject = evt.streams[0];
+      });
+      conn.on('close', function () {
+        if (w.call) { w.call.close(); w.call = null; }
+        if (w.full) { w.full = false; return; } // уже ждём свободного места
+        showWaiting();
+        retry(10);
+      });
+    }
+    w.peer.on('open', join);
+    w.peer.on('disconnected', function () {
+      setTimeout(function () { if (!w.peer.destroyed && w.peer.disconnected) w.peer.reconnect(); }, 3000);
+    });
+    w.peer.on('error', function (e) {
+      if (e.type === 'peer-unavailable') { showWaiting(); retry(10); }
+      else retry(10);
+    });
+    w.peer.on('call', function (call) {
+      w.call = call;
+      call.answer();
+      call.on('stream', function (stream) {
+        if (video.srcObject !== stream) video.srcObject = stream;
         wasLive = true;
         setStatus('live', 'Идёт трансляция тренировки');
         overlay.hidden = true;
@@ -104,12 +144,16 @@
         unmuteBtn.hidden = !video.muted;
         var p = video.play();
         if (p && p.catch) p.catch(function () { /* автозапуск без звука разрешён везде */ });
-      }
+      });
+      call.on('close', function () { showWaiting(); });
     });
   }
 
   function stopPlayer() {
-    if (reader) { reader.close(); reader = null; }
+    if (!watching) return;
+    clearTimeout(watching.timer);
+    watching.peer.destroy();
+    watching = null;
     video.srcObject = null;
   }
 
@@ -119,9 +163,8 @@
     unmuteBtn.hidden = true;
   });
   fsBtn.addEventListener('click', function () {
-    var el = video;
-    if (el.requestFullscreen) el.requestFullscreen();
-    else if (el.webkitEnterFullscreen) el.webkitEnterFullscreen(); // iPhone
+    if (video.requestFullscreen) video.requestFullscreen();
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
   });
   $('#logout').addEventListener('click', function () {
     stopPlayer();
@@ -221,7 +264,7 @@
         busy(parentForm, false);
         if (!r.ok) return showError(parentForm, r.error || 'Не нашли ребёнка в списке. Проверьте написание или позвоните: ' + PHONE, f);
         goal('live_parent');
-        startPlayer(saveAccess(r.user, r.pass));
+        startPlayer(saveAccess(r.room));
       })
       .catch(function () {
         busy(parentForm, false);
@@ -283,7 +326,7 @@
         busy(guestForm, false);
         if (!r.ok) throw new Error('access');
         guestRequestId = '';
-        startPlayer(saveAccess(r.user, r.pass));
+        startPlayer(saveAccess(r.room));
       })
       .catch(function () {
         busy(guestForm, false);
