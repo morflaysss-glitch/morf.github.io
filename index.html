@@ -20,8 +20,18 @@
 
   <link rel="stylesheet" href="/assets/css/site.css?v=1">
   <style>
-    /* Главное фото на компьютере: левый край плавно растворяется в фоне, без видимой границы */
-    @media (min-width:1024px){.hero-img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 38%);mask-image:linear-gradient(to right,transparent 0,#000 38%)}}
+    /* Главное фото — вся команда.
+       Телефон: фото целиком сверху (видно всех детей), снизу плавно уходит в фон, текст под ним.
+       Большой экран (от 1280px): фото на весь экран, слева затемнено под текст. */
+    .hero-img{position:absolute;top:4.5rem;left:0;z-index:-20;width:100%;height:auto;aspect-ratio:1200/832;object-fit:cover}
+    .hero-shade{position:absolute;top:4.5rem;left:0;z-index:-10;width:100%;aspect-ratio:1200/832;background:linear-gradient(to bottom,rgb(7,22,27) 0,rgba(7,22,27,0) 14%,rgba(7,22,27,0) 62%,rgb(7,22,27) 100%)}
+    .hero-body{padding-top:calc(4.5rem + 100vw*832/1200 - 2.25rem)}
+    @media (min-width:768px) and (max-width:1279px){.hero-body{padding-top:calc(4.5rem + 100vw*832/1200 - 5rem)}}
+    @media (min-width:1280px){
+      .hero-img{inset:0;top:0;height:100%;aspect-ratio:auto;object-position:50% 38%}
+      .hero-shade{inset:0;top:0;width:auto;aspect-ratio:auto;background:linear-gradient(to right,rgba(7,22,27,.92) 0,rgba(7,22,27,.78) 32%,rgba(7,22,27,.3) 60%,rgba(7,22,27,.1) 100%),linear-gradient(to top,rgb(7,22,27) 0,rgba(7,22,27,0) 30%),linear-gradient(to bottom,rgba(7,22,27,.6) 0,rgba(7,22,27,0) 18%)}
+      .hero-body{padding-top:10rem}
+    }
   </style>
   <!-- Yandex.Metrika counter -->
   <script type="text/javascript">
@@ -202,15 +212,15 @@
 
 <!-- ============ HERO ============ -->
 <section class="relative isolate overflow-hidden bg-ink-800">
-  <img src="assets/img/hero-v2-2x.jpg"
-       srcset="assets/img/hero-v2-mobile.jpg 1071w, assets/img/hero-v2-2x.jpg 2142w"
-       sizes="(min-width: 1024px) 68vw, 100vw"
-       width="2142" height="2856" fetchpriority="high" decoding="async"
-       alt="Мальчик в форме «Ягуара» в манеже" class="hero-img absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-[22%_30%] lg:object-[60%_30%] lg:w-[68%]">
-  <div class="absolute inset-0 -z-10 bg-gradient-to-r from-ink-800/95 via-ink-800/60 to-ink-800/0 lg:from-ink-800 lg:via-ink-800/70 lg:to-ink-800/10"></div>
-  <div class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-t from-ink-800 to-transparent"></div>
+  <picture>
+    <source media="(min-width: 1024px)" type="image/webp" srcset="assets/img/glavnaya/hero-komanda-1200.webp 1200w, assets/img/glavnaya/hero-komanda-1800.webp 1800w, assets/img/glavnaya/hero-komanda-2400.webp 2400w" sizes="100vw">
+    <source type="image/webp" srcset="assets/img/glavnaya/hero-komanda-m-600.webp 600w, assets/img/glavnaya/hero-komanda-m-900.webp 900w, assets/img/glavnaya/hero-komanda-m-1200.webp 1200w" sizes="100vw">
+    <img src="assets/img/glavnaya/hero-komanda.jpg" width="2400" height="1673" fetchpriority="high" decoding="async"
+         alt="Команда футбольной школы «Ягуар»: дети в форме и тренеры в манеже" class="hero-img">
+  </picture>
+  <div class="hero-shade" aria-hidden="true"></div>
 
-  <div class="container-site pb-14 pt-32 lg:pb-16 lg:pt-40">
+  <div class="hero-body container-site pb-14 lg:pb-16">
     <div class="max-w-[560px]">
       <span class="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-4 py-2 text-xs font-medium text-white/90">
         <span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
@@ -248,7 +258,7 @@
 
     <div class="mt-12 grid gap-5 lg:grid-cols-2">
       <div class="reveal overflow-hidden rounded-[22px]">
-        <img src="assets/img/about.jpg" alt="Тренеры школы «Ягуар» с группой детей" class="h-full min-h-[300px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy">
+        <img src="assets/img/glavnaya/o-shkole.jpg" srcset="assets/img/glavnaya/o-shkole-480.webp 480w, assets/img/glavnaya/o-shkole-800.webp 800w, assets/img/glavnaya/o-shkole-1200.webp 1200w" sizes="(max-width: 1024px) 100vw, 50vw" width="1600" height="1087" alt="Тренер «Ягуара» объясняет задание детям, которые сидят на мячах" class="h-full min-h-[300px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy">
       </div>
       <div class="grid gap-5 sm:grid-cols-2">
         <article class="card reveal p-6">
@@ -278,20 +288,20 @@
       <div class="reveal flex min-h-[220px] items-center rounded-[22px] bg-gradient-to-br from-accent-300 via-accent to-[#1f7f92] p-8 lg:min-h-[280px]">
         <p class="font-display text-2xl font-extrabold leading-tight text-ink-900 lg:text-[32px]">Играй.<br>Развивайся.<br>Добивайся.</p>
       </div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-35.jpg" srcset="assets/img/blog/yaguar-manezh-35-480.webp 480w, assets/img/blog/yaguar-manezh-35-800.webp 800w, assets/img/blog/yaguar-manezh-35-1200.webp 1200w" sizes="(max-width: 640px) 100vw, 33vw" width="1600" height="902" alt="Мальчик бьёт по воротам на тренировке в манеже" class="h-full min-h-[220px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-56.jpg" srcset="assets/img/blog/yaguar-manezh-56-480.webp 480w, assets/img/blog/yaguar-manezh-56-800.webp 800w, assets/img/blog/yaguar-manezh-56-1200.webp 1200w" sizes="(max-width: 640px) 100vw, 33vw" width="1600" height="902" alt="Ребята в форме «Ягуара» у скамейки в манеже" class="h-full min-h-[220px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/igra-1.jpg" srcset="assets/img/glavnaya/igra-1-480.webp 480w, assets/img/glavnaya/igra-1-800.webp 800w, assets/img/glavnaya/igra-1-1200.webp 1200w" sizes="(max-width: 640px) 100vw, 33vw" width="1600" height="1067" alt="Тренер «Ягуара» радуется вместе с детьми на тренировке" class="h-full min-h-[220px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/igra-2.jpg" srcset="assets/img/glavnaya/igra-2-480.webp 480w, assets/img/glavnaya/igra-2-800.webp 800w, assets/img/glavnaya/igra-2-1200.webp 1200w" sizes="(max-width: 640px) 100vw, 33vw" width="1600" height="1088" alt="Дети в манишках борются за мяч в игре" class="h-full min-h-[220px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
     </div>
     <div class="mt-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/tren-1.jpg" srcset="assets/img/tren-1-480.webp 480w, assets/img/tren-1-800.webp 800w, assets/img/tren-1-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Дети в форме «Ягуара» выстроились вдоль линии в манеже перед упражнением" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/tren-2.jpg" srcset="assets/img/tren-2-480.webp 480w, assets/img/tren-2-800.webp 800w, assets/img/tren-2-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Тренер показывает упражнение группе детей в манеже" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-14.jpg" srcset="assets/img/blog/yaguar-manezh-14-480.webp 480w, assets/img/blog/yaguar-manezh-14-800.webp 800w, assets/img/blog/yaguar-manezh-14-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Тренер раздаёт ребятам манишки перед игрой в манеже" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/tren-4.jpg" srcset="assets/img/tren-4-480.webp 480w, assets/img/tren-4-800.webp 800w, assets/img/tren-4-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Мальчик ведёт мяч между конусами на тренировке в манеже" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-a.jpg" srcset="assets/img/glavnaya/tren-a-480.webp 480w, assets/img/glavnaya/tren-a-800.webp 800w, assets/img/glavnaya/tren-a-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1069" alt="Ребята в манишках и в форме «Ягуара» ведут мяч в игре" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-b.jpg" srcset="assets/img/glavnaya/tren-b-480.webp 480w, assets/img/glavnaya/tren-b-800.webp 800w, assets/img/glavnaya/tren-b-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1067" alt="Тренер в кругу детей с мячами" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-c.jpg" srcset="assets/img/glavnaya/tren-c-480.webp 480w, assets/img/glavnaya/tren-c-800.webp 800w, assets/img/glavnaya/tren-c-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1067" alt="Мальчики ведут мяч на тренировке" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-d.jpg" srcset="assets/img/glavnaya/tren-d-480.webp 480w, assets/img/glavnaya/tren-d-800.webp 800w, assets/img/glavnaya/tren-d-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1141" alt="Дети работают с мячами у ворот" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" loading="lazy"></div>
     </div>
     <div class="mt-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-21.jpg" srcset="assets/img/blog/yaguar-manezh-21-480.webp 480w, assets/img/blog/yaguar-manezh-21-800.webp 800w, assets/img/blog/yaguar-manezh-21-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Ребёнок в оранжевой манишке работает с мячом в манеже" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-47.jpg" srcset="assets/img/blog/yaguar-manezh-47-480.webp 480w, assets/img/blog/yaguar-manezh-47-800.webp 800w, assets/img/blog/yaguar-manezh-47-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Мальчик в форме «Ягуара» ведёт мяч у фишки" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-43.jpg" srcset="assets/img/blog/yaguar-manezh-43-480.webp 480w, assets/img/blog/yaguar-manezh-43-800.webp 800w, assets/img/blog/yaguar-manezh-43-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Ребята пьют воду в перерыве вместе с тренером" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
-      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/blog/yaguar-manezh-59.jpg" srcset="assets/img/blog/yaguar-manezh-59-480.webp 480w, assets/img/blog/yaguar-manezh-59-800.webp 800w, assets/img/blog/yaguar-manezh-59-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1200" alt="Дети в форме «Ягуара» стоят в центральном круге манежа" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-e.jpg" srcset="assets/img/glavnaya/tren-e-480.webp 480w, assets/img/glavnaya/tren-e-800.webp 800w, assets/img/glavnaya/tren-e-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1067" alt="Упражнение с мячом между фишками в манеже" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-f.jpg" srcset="assets/img/glavnaya/tren-f-480.webp 480w, assets/img/glavnaya/tren-f-800.webp 800w, assets/img/glavnaya/tren-f-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1058" alt="Игра на тренировке: ребята бегут за мячом" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-g.jpg" srcset="assets/img/glavnaya/tren-g-480.webp 480w, assets/img/glavnaya/tren-g-800.webp 800w, assets/img/glavnaya/tren-g-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1067" alt="Дети отдыхают на газоне вместе с тренером" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
+      <div class="reveal overflow-hidden rounded-[22px]"><img src="assets/img/glavnaya/tren-h.jpg" srcset="assets/img/glavnaya/tren-h-480.webp 480w, assets/img/glavnaya/tren-h-800.webp 800w, assets/img/glavnaya/tren-h-1200.webp 1200w" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw" width="1600" height="1093" alt="Тренировочная игра в манеже" class="h-full min-h-[160px] w-full object-cover transition duration-700 hover:scale-105" style="aspect-ratio:4/3" loading="lazy"></div>
     </div>
   </div>
 </section>
@@ -355,7 +365,7 @@
 
     <div id="branch-list" class="mt-8 grid gap-5">
       <article class="branch reveal card grid overflow-hidden lg:grid-cols-[560px_1fr]" data-type="indoor">
-        <img src="assets/img/manezh-obvodny.jpg" alt="Тренировка в манеже «Обводный»" class="h-[280px] w-full object-cover sm:h-[380px] lg:h-full lg:min-h-[600px]" loading="lazy">
+        <img src="assets/img/glavnaya/manezh-komanda.jpg" srcset="assets/img/glavnaya/manezh-komanda-480.webp 480w, assets/img/glavnaya/manezh-komanda-800.webp 800w, assets/img/glavnaya/manezh-komanda-1200.webp 1200w" sizes="(max-width: 1024px) 100vw, 560px" width="1600" height="1067" alt="Тренировка в тёплом манеже «Обводный»: дети в форме «Ягуара» и тренеры" class="h-[280px] w-full object-cover sm:h-[380px] lg:h-full lg:min-h-[600px]" style="object-position:35% 50%" loading="lazy">
         <div class="flex flex-col p-6 sm:p-10">
           <span class="w-fit rounded-full bg-gold/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gold">Крытый манеж</span>
           <h3 class="mt-5 font-display text-2xl font-bold">Манеж «Обводный»</h3>
@@ -537,7 +547,7 @@
 <section id="signup" class="scroll-mt-20 bg-ink-600 py-20 lg:py-28">
   <div class="container-site">
     <div class="reveal card grid overflow-hidden lg:grid-cols-[480px_1fr]">
-      <img src="assets/img/signup.jpg" alt="Группа детей с тренерами в манеже" class="h-[300px] w-full object-cover sm:h-[420px] lg:h-full" loading="lazy">
+      <img src="assets/img/glavnaya/zapis-komanda.jpg" srcset="assets/img/glavnaya/zapis-komanda-480.webp 480w, assets/img/glavnaya/zapis-komanda-800.webp 800w, assets/img/glavnaya/zapis-komanda-1200.webp 1200w" sizes="(max-width: 1024px) 100vw, 480px" width="1600" height="1086" alt="Дети и тренеры «Ягуара» вместе поднимают руки после тренировки" class="h-[300px] w-full object-cover sm:h-[420px] lg:h-full" style="object-position:45% 40%" loading="lazy">
       <div class="p-6 sm:p-10 lg:p-14 lg:pl-12">
         <p class="eyebrow">Записаться</p>
         <h2 class="h2 mt-5 !text-[30px] sm:!text-[44px]">Первое занятие —<br>бесплатно</h2>
