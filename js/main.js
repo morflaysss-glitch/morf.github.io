@@ -226,5 +226,5 @@
   });
 
   /* ---------- Год в подвале ---------- */
-  document.getElementById('year').textContent = new Date().getFullYear();
+  document.getElementById('year').textContent = '2026–' + Math.max(2027, new Date().getFullYear());
 })();
